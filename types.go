@@ -876,6 +876,27 @@ const (
 	SessionTypeTranscription SessionType = "transcription"
 )
 
+// ReasoningEffort constrains how much a reasoning-capable realtime model
+// (e.g. gpt-realtime-2) reasons before responding. Higher effort generally
+// improves quality at the cost of higher latency and token usage.
+type ReasoningEffort string
+
+const (
+	ReasoningEffortNone    ReasoningEffort = "none"
+	ReasoningEffortMinimal ReasoningEffort = "minimal"
+	ReasoningEffortLow     ReasoningEffort = "low"
+	ReasoningEffortMedium  ReasoningEffort = "medium"
+	ReasoningEffortHigh    ReasoningEffort = "high"
+	ReasoningEffortXHigh   ReasoningEffort = "xhigh"
+)
+
+// ReasoningConfig configures reasoning for reasoning-capable realtime models.
+// Only applicable to models that support reasoning (e.g. gpt-realtime-2).
+type ReasoningConfig struct {
+	// Effort constrains how much the model reasons before responding.
+	Effort ReasoningEffort `json:"effort,omitempty"`
+}
+
 type RealtimeSession struct {
 	// Unique identifier for the session that looks like sess_1234567890abcdef.
 	ID string `json:"id,omitempty"`
@@ -927,6 +948,10 @@ type RealtimeSession struct {
 
 	// Controls how the realtime conversation is truncated prior to model inference. The default is auto.
 	Truncation *TruncationUnion `json:"truncation,omitempty"`
+
+	// Configuration for reasoning-capable models (e.g. gpt-realtime-2). Omitted
+	// for non-reasoning models, which may reject this field.
+	Reasoning *ReasoningConfig `json:"reasoning,omitempty"`
 }
 
 func (r RealtimeSession) Type() SessionType {
@@ -1155,6 +1180,10 @@ type ResponseCreateParams struct {
 
 	// Tools available to the model.
 	Tools []ToolUnion `json:"tools,omitempty"`
+
+	// Configuration for reasoning-capable models (e.g. gpt-realtime-2),
+	// overriding the session-level reasoning config for this response only.
+	Reasoning *ReasoningConfig `json:"reasoning,omitempty"`
 }
 
 type Response struct {

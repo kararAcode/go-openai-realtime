@@ -506,3 +506,32 @@ func TestResponseCancelEvent(t *testing.T) {
 	expected = `{"event_id":"test-id","response_id":"test-response-id","type":"response.cancel"}`
 	require.JSONEq(t, expected, string(data))
 }
+
+func TestRealtimeSessionReasoning(t *testing.T) {
+	// Reasoning is emitted as a nested object when set.
+	session := openairt.RealtimeSession{
+		Instructions: "test-instructions",
+		Reasoning: &openairt.ReasoningConfig{
+			Effort: openairt.ReasoningEffortLow,
+		},
+	}
+	data, err := json.Marshal(session)
+	require.NoError(t, err)
+	require.JSONEq(t, `{"type":"realtime","instructions":"test-instructions","reasoning":{"effort":"low"}}`, string(data))
+
+	// Reasoning is omitted entirely when nil (non-reasoning models).
+	session.Reasoning = nil
+	data, err = json.Marshal(session)
+	require.NoError(t, err)
+	require.JSONEq(t, `{"type":"realtime","instructions":"test-instructions"}`, string(data))
+
+	// Reasoning is also settable per-response on response.create.
+	resp := openairt.ResponseCreateEvent{
+		Response: openairt.ResponseCreateParams{
+			Reasoning: &openairt.ReasoningConfig{Effort: openairt.ReasoningEffortHigh},
+		},
+	}
+	data, err = json.Marshal(resp)
+	require.NoError(t, err)
+	require.JSONEq(t, `{"type":"response.create","response":{"reasoning":{"effort":"high"}}}`, string(data))
+}
